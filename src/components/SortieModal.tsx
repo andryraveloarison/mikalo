@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import Modal from './Modal'
+import { useEnvoi } from './useEnvoi'
 import type { Sortie, TypeSortie } from '../types'
-import { enregistrerSortie, envoyerFichier, messageErreur, supprimerSortie } from '../lib/supabase'
+import { enregistrerSortie, messageErreur, supprimerSortie } from '../lib/supabase'
 
 interface Props { sortie?: Sortie; type: TypeSortie; onClose: () => void; onSaved: () => void }
 
@@ -10,6 +11,7 @@ export default function SortieModal({ sortie, type, onClose, onSaved }: Props) {
     sortie ?? { type, format: 'paysage', titre: '', description: '', lien: '', audio: null, date_sortie: null })
   const [fichier, setFichier] = useState<File | null>(null)
   const [erreur, setErreur] = useState('')
+  const { envoi, envoyer } = useEnvoi()
   const maj = (x: Partial<typeof f>) => setF({ ...f, ...x })
 
   async function enregistrer() {
@@ -20,7 +22,7 @@ export default function SortieModal({ sortie, type, onClose, onSaved }: Props) {
     if (fichier && fichier.size > 50 * 1024 * 1024) return setErreur('Le fichier dépasse 50 Mo : réduis-le avant de l\'envoyer.')
     setErreur('')
     try {
-      const audio = fichier ? await envoyerFichier(fichier) : f.audio
+      const audio = fichier ? await envoyer(fichier, f.titre.trim()) : f.audio
       maj({ audio })
       setFichier(null) // déjà envoyé : pas de second envoi si l'enregistrement échoue
       await enregistrerSortie(sortie?.id ?? null, { ...f, audio })
@@ -33,7 +35,7 @@ export default function SortieModal({ sortie, type, onClose, onSaved }: Props) {
   }
 
   return (
-    <Modal titre={sortie ? 'Modifier la sortie' : 'Nouvelle sortie'} action="Enregistrer" erreur={erreur}
+    <Modal titre={sortie ? 'Modifier la sortie' : 'Nouvelle sortie'} action="Enregistrer" envoi={envoi} erreur={erreur}
       onClose={onClose} onSubmit={enregistrer} onDelete={sortie && supprimer}>
       <div className="field-row">
         <label className="field">Type

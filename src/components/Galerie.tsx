@@ -1,3 +1,4 @@
+import Chargement, { Roue } from './Chargement'
 import { useCallback, useEffect, useState } from 'react'
 import { useAdmin } from '../context/AdminContext'
 import Modal from './Modal'
@@ -79,7 +80,7 @@ export default function Galerie() {
       {modifiable && (
         <div className="galerie-outils">
           <label className={`btn small primary ${etat ? 'occupe' : ''}`}>
-            {etat || <><IcPlus size={16} /> Ajouter des photos</>}
+            {etat ? <><Roue taille={16} /> {etat}</> : <><IcPlus size={16} /> Ajouter des photos</>}
             <input type="file" accept="image/*" multiple disabled={!!etat} onChange={(e) => {
               const f = [...(e.target.files ?? [])]
               e.target.value = ''
@@ -89,7 +90,7 @@ export default function Galerie() {
           <span className="muted">Touche une photo pour la décrire, la supprimer ou la mettre en premier.</span>
         </div>
       )}
-      {!photos && <p className="vide">Chargement…</p>}
+      {!photos && <Chargement />}
       {photos && !photos.length && <p className="vide">Aucune photo pour le moment.</p>}
       <div className="galerie">
         {photos?.map((p, i) => (

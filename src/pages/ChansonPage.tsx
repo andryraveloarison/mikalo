@@ -1,3 +1,4 @@
+import Chargement from '../components/Chargement'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ChansonModal from '../components/ChansonModal'
@@ -16,7 +17,7 @@ export default function ChansonPage() {
   useEffect(() => { lireChanson(id).then(setChanson, (e) => setErreur(messageErreur(e))) }, [id])
 
   if (erreur) return <div className="banner" role="alert">{erreur}</div>
-  if (chanson === undefined) return <p className="vide">Chargement…</p>
+  if (chanson === undefined) return <Chargement />
   if (!chanson) return <p className="vide">Chanson introuvable. <Link to="/chansons">Voir la liste</Link></p>
   return <Vue key={chanson.id} chanson={chanson} onChange={setChanson} />
 }

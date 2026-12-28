@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import Modal from './Modal'
+import { useEnvoi } from './useEnvoi'
 import { IcClose, IcDown, IcUp } from '../lib/icons'
 import { STATUTS, type AudioChanson, type Chanson, type Statut } from '../types'
-import { enregistrerChanson, envoyerFichier, messageErreur, supprimerChanson } from '../lib/supabase'
+import { enregistrerChanson, messageErreur, supprimerChanson } from '../lib/supabase'
 
 /** Audio déjà en ligne (`fichier`) ou choisi mais pas encore envoyé (`nouveau`). */
 type Piste = { titre: string; fichier?: string; nouveau?: File }
@@ -22,6 +23,7 @@ export default function ChansonModal({ chanson, onClose, onSaved, onDeleted }: P
   })
   const [audios, setAudios] = useState<Piste[]>(chanson?.audios ?? [])
   const [erreur, setErreur] = useState('')
+  const { envoi, envoyer } = useEnvoi()
   const champ = (k: keyof typeof f) => ({
     value: f[k],
     onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }),
@@ -44,7 +46,7 @@ export default function ChansonModal({ chanson, onClose, onSaved, onDeleted }: P
       const pistes = [...audios]
       const liste: AudioChanson[] = []
       for (const [i, a] of pistes.entries()) {
-        const fichier = a.fichier ?? await envoyerFichier(a.nouveau!)
+        const fichier = a.fichier ?? await envoyer(a.nouveau!, a.titre.trim())
         pistes[i] = { titre: a.titre.trim(), fichier }
         setAudios([...pistes]) // déjà envoyé : pas de second envoi si la suite échoue
         liste.push({ titre: a.titre.trim(), fichier })
@@ -64,7 +66,7 @@ export default function ChansonModal({ chanson, onClose, onSaved, onDeleted }: P
   }
 
   return (
-    <Modal titre={chanson ? 'Modifier la chanson' : 'Nouvelle chanson'} action="Enregistrer"
+    <Modal titre={chanson ? 'Modifier la chanson' : 'Nouvelle chanson'} action="Enregistrer" envoi={envoi}
       erreur={erreur} onClose={onClose} onSubmit={enregistrer} onDelete={chanson && supprimer}>
       <label className="field">Titre<input autoFocus={!chanson} {...champ('titre')} /></label>
       <label className="field">Auteur, compositeur<input {...champ('auteur')} /></label>

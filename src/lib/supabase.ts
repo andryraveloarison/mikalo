@@ -7,8 +7,22 @@ import type { Chanson, ChansonResume, Photo, Programme, Sortie } from '../types'
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
+// Sans limite, une connexion bloquée laisse l'app en attente sans rien dire.
+const ATTENTE_MAX = 30_000
+const fetchLimite: typeof fetch = async (cible, init) => {
+  const c = new AbortController()
+  const t = setTimeout(() => c.abort(), ATTENTE_MAX)
+  init?.signal?.addEventListener('abort', () => c.abort())
+  try { return await fetch(cible, { ...init, signal: c.signal }) }
+  catch {
+    throw new Error(init?.method === 'POST'
+      ? 'Pas de réponse du serveur. Vérifie ta connexion, et regarde si c\'est enregistré avant de réessayer.'
+      : 'Pas de réponse du serveur : vérifie ta connexion, puis recharge la page.')
+  } finally { clearTimeout(t) }
+}
+
 export const supabase: SupabaseClient | null =
-  url && key && !key.startsWith('sb_publishable_xxxx') ? createClient(url, key) : null
+  url && key && !key.startsWith('sb_publishable_xxxx') ? createClient(url, key, { global: { fetch: fetchLimite } }) : null
 export const dbReady = !!supabase
 
 function db(): SupabaseClient {
@@ -20,7 +34,7 @@ function verifier(e: { message?: string; code?: string } | null) {
   if (!e) return
   if (e.code === 'PGRST205' || e.code === 'PGRST202')
     throw new Error('Tables Mikalo absentes : exécute sql/schema.sql dans Supabase (SQL Editor).')
-  throw new Error(e.message || 'Erreur de la base de données.')
+  throw new Error(e.message?.replace(/^\w*Error: /, '') || 'Erreur de la base de données.')
 }
 
 export const messageErreur = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -113,18 +127,56 @@ export async function supprimerSortie(id: string) {
 const BUCKET_AUDIO = 'mikalo-audios'
 export const urlFichier = (nom: string) => db().storage.from(BUCKET_AUDIO).getPublicUrl(nom).data.publicUrl
 
+const SILENCE_MAX = 45_000
+
+/**
+ * Dépose un fichier dans un bucket. XMLHttpRequest plutôt que supabase-js : c'est
+ * le seul moyen de suivre la progression, et d'abandonner un envoi qui n'avance plus.
+ */
+function deposer(bucket: string, nom: string, corps: Blob, type: string, suivre?: (part: number) => void, signal?: AbortSignal) {
+  return new Promise<void>((ok, ko) => {
+    const x = new XMLHttpRequest()
+    let bloque = false
+    let minuteur = 0
+    const relancer = () => {
+      clearTimeout(minuteur)
+      minuteur = window.setTimeout(() => { bloque = true; x.abort() }, SILENCE_MAX)
+    }
+    const arreter = () => x.abort()
+    x.open('POST', `${url}/storage/v1/object/${bucket}/${nom}`)
+    x.setRequestHeader('apikey', key!)
+    x.setRequestHeader('Authorization', `Bearer ${key}`)
+    x.setRequestHeader('Content-Type', type)
+    x.setRequestHeader('Cache-Control', 'max-age=31536000')
+    x.upload.onprogress = (e) => { relancer(); if (e.lengthComputable) suivre?.(e.loaded / e.total) }
+    x.onload = () => {
+      if (x.status >= 200 && x.status < 300) return ok()
+      let m = ''
+      try { m = JSON.parse(x.responseText).message ?? '' } catch { /* réponse non JSON */ }
+      ko(new Error(/mime type|exceeded the maximum/i.test(m)
+        ? 'Fichier refusé (type ou taille). Pour les vidéos, exécute sql/sorties_fichiers.sql dans Supabase.'
+        : `Envoi du fichier échoué : ${m || `erreur ${x.status}`}`))
+    }
+    x.onerror = () => ko(new Error('Envoi interrompu : vérifie ta connexion, puis réessaie.'))
+    x.onabort = () => ko(new Error(bloque
+      ? "L'envoi n'avance plus : la connexion est trop faible. Réessaie, ou choisis un fichier plus léger (mp3)."
+      : 'Envoi annulé.'))
+    x.onloadend = () => { clearTimeout(minuteur); signal?.removeEventListener('abort', arreter) }
+    if (signal?.aborted) return ko(new Error('Envoi annulé.'))
+    signal?.addEventListener('abort', arreter)
+    relancer()
+    x.send(corps)
+  })
+}
+
 /** Envoie un fichier son ou vidéo et renvoie son nom dans le bucket. */
-export async function envoyerFichier(fichier: File): Promise<string> {
+export async function envoyerFichier(fichier: File, suivre?: (part: number) => void, signal?: AbortSignal): Promise<string> {
   const ext = (fichier.name.split('.').pop() ?? '').toLowerCase()
   const { data, error } = await db().rpc('mikalo_ticket_audio', { p_code: lireCode(), p_ext: ext })
   if (error?.code === 'PGRST202')
     throw new Error("L'envoi d'audio n'est pas activé : exécute sql/sorties_audio.sql dans Supabase (SQL Editor).")
   verifier(error)
-  const envoi = await db().storage.from(BUCKET_AUDIO)
-    .upload(data as string, fichier, { contentType: fichier.type || 'audio/mpeg', cacheControl: '31536000' })
-  if (envoi.error && /mime type|exceeded the maximum/i.test(envoi.error.message))
-    throw new Error('Fichier refusé (type ou taille). Pour les vidéos, exécute sql/sorties_fichiers.sql dans Supabase.')
-  if (envoi.error) throw new Error(`Envoi du fichier échoué : ${envoi.error.message}`)
+  await deposer(BUCKET_AUDIO, data as string, fichier, fichier.type || 'audio/mpeg', suivre, signal)
   return data as string
 }
 
@@ -146,8 +198,7 @@ export async function ajouterPhoto(fichier: File) {
   const ticket = await db().rpc('mikalo_ticket_audio', { p_code: lireCode(), p_ext: 'jpg' })
   verifier(ticket.error)
   const nom = ticket.data as string
-  const envoi = await db().storage.from(BUCKET_PHOTOS).upload(nom, jpeg, { contentType: 'image/jpeg', cacheControl: '31536000' })
-  if (envoi.error) throw new Error(`Envoi de la photo échoué : ${envoi.error.message}`)
+  await deposer(BUCKET_PHOTOS, nom, jpeg, 'image/jpeg')
   verifier((await db().rpc('mikalo_ajouter_photo', { p_code: lireCode(), p_nom: nom })).error)
 }
 

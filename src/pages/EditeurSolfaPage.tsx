@@ -1,3 +1,4 @@
+import Chargement, { Roue } from '../components/Chargement'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom'
 import Modal from '../components/Modal'
@@ -21,7 +22,7 @@ export default function EditeurSolfaPage() {
   useEffect(() => { lireChanson(id).then(setChanson, (e) => setErreur(messageErreur(e))) }, [id])
 
   if (erreur) return <div className="banner" role="alert">{erreur}</div>
-  if (chanson === undefined) return <p className="vide">Chargement…</p>
+  if (chanson === undefined) return <Chargement />
   if (!chanson) return <p className="vide">Chanson introuvable. <Link to="/chansons">Voir la liste</Link></p>
   if (!admin) return (
     <div className="vide"><p>Il faut le code du groupe pour écrire le solfa.</p>
@@ -244,7 +245,7 @@ function Editeur({ chanson }: { chanson: Chanson }) {
           onClick={() => { if (enLecture) { pause(); setCourant(null) } else jouer(sel.temps) }}>
           {enLecture ? <IcPause size={20} /> : <IcPlay size={20} />}
         </button>
-        <button className="btn small primary" disabled={busy || (!modifie && !!chanson.solfa)} onClick={enregistrer}>Enregistrer</button>
+        <button className="btn small primary" disabled={busy || (!modifie && !!chanson.solfa)} onClick={enregistrer}>{busy && <Roue taille={16} />}Enregistrer</button>
       </div>
       {erreur && <div className="banner" role="alert">{erreur}</div>}
 

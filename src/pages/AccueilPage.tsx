@@ -1,3 +1,4 @@
+import Chargement from '../components/Chargement'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CarteDate from '../components/CarteDate'
@@ -56,6 +57,7 @@ export default function AccueilPage() {
       <div className="accueil">
         <div className="photo-groupe"><img src={portrait} width={1068} height={1600} alt="Les six chanteurs de Mikalo, en portrait de studio" /></div>
         <section className="presentation">
+          {texte === null && <Chargement />}
           {texte?.split(/\n\s*\n/).map((p, i) => <p key={i} style={{ animationDelay: `${0.25 + Math.min(i, 5) * 0.12}s` }}>{p}</p>)}
           {admin && texte !== null && (
             <button className="lien" onClick={() => { setErreur(''); setBrouillon(texte) }}><IcEdit size={16} /> Modifier la description</button>

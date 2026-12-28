@@ -1,3 +1,4 @@
+import Chargement from '../components/Chargement'
 import { useCallback, useEffect, useState } from 'react'
 import Galerie from '../components/Galerie'
 import SortieModal from '../components/SortieModal'
@@ -41,7 +42,7 @@ export default function SortiesPage() {
       {onglet !== 'photos' && (
         <>
           {erreur && <div className="banner" role="alert">{erreur}</div>}
-          {!erreur && !sorties && <p className="vide">Chargement…</p>}
+          {!erreur && !sorties && <Chargement />}
           {sorties && !liste.length && <p className="vide">{onglet === 'clip' ? 'Aucun clip pour le moment.' : 'Aucun audio pour le moment.'}</p>}
           <div className={`sorties ${onglet}`}>
             {liste.map((s) => {
@@ -110,7 +111,7 @@ function CarteClip({ s, ouverte, onOuvrir, onModifier }: CarteProps) {
         {ouverte && fichier ? (
           <video src={fichier} poster={image ?? undefined} controls autoPlay playsInline />
         ) : ouverte && m ? (
-          <iframe src={m.src} title={s.titre} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          <><Chargement /><iframe src={m.src} title={s.titre} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen /></>
         ) : fichier || m?.genre === 'iframe' ? (
           <button aria-label={`Lire ${s.titre}`} onClick={onOuvrir}>{vignette}</button>
         ) : (

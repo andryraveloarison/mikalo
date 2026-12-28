@@ -1,3 +1,4 @@
+import Chargement from '../components/Chargement'
 import { useCallback, useEffect, useState } from 'react'
 import CarteDate from '../components/CarteDate'
 import LigneChanson from '../components/LigneChanson'
@@ -27,7 +28,7 @@ export default function ProgrammePage() {
   useEffect(() => { void charger() }, [charger])
 
   if (erreur) return <div className="banner" role="alert">{erreur}</div>
-  if (!chansons) return <div className="vide">Chargement…</div>
+  if (!chansons) return <Chargement />
 
   const auj = aujourdhui()
   const aApprendre = chansons.filter((c) => c.statut !== 'acquise')

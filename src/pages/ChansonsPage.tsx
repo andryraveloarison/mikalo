@@ -1,3 +1,4 @@
+import Chargement from '../components/Chargement'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ChansonModal from '../components/ChansonModal'
@@ -38,7 +39,7 @@ export default function ChansonsPage() {
         ))}
       </div>
       {erreur && <div className="banner" role="alert">{erreur}</div>}
-      {!erreur && !chansons && <p className="vide">Chargement…</p>}
+      {!erreur && !chansons && <Chargement />}
       {chansons && !liste.length && (
         <p className="vide">{chansons.length ? 'Aucune chanson ne correspond.' : 'Aucune chanson pour le moment.'}</p>
       )}
