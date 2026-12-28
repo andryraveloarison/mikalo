@@ -99,9 +99,6 @@ export default function Galerie() {
         {photos?.map((p, i) => (
           <figure key={p.id}>
             <button aria-label={`Agrandir la photo ${i + 1}`} onClick={() => setOuverte(p)}><img src={urlPhoto(p.nom)} alt={p.description ?? ''} loading="lazy" /></button>
-            {p.date_photo
-              ? <figcaption><time dateTime={p.date_photo}>{dateComplete(p.date_photo)}</time></figcaption>
-              : modifiable && <button className="lien" onClick={() => decrire(p)}>Ajouter la date</button>}
           </figure>
         ))}
       </div>
