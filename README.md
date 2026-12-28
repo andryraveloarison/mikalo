@@ -22,6 +22,7 @@ La base est partagée avec CCF_WEB et subLive ; toutes les tables Mikalo sont pr
 9. Exécuter `sql/programme_types.sql` : types Réunion, Prise de son et Clip.
 10. Exécuter `sql/accueil.sql` : description du groupe modifiable depuis l'accueil.
 11. Exécuter `sql/photos_descriptions.sql` : une description par photo.
+12. Exécuter `sql/dates_sorties.sql` : date de chaque photo, et dates des sorties déjà publiées.
 
 Tout le monde peut lire ; ajouter ou modifier demande le code, vérifié côté Postgres.
 

@@ -4,6 +4,7 @@ import Galerie from '../components/Galerie'
 import SortieModal from '../components/SortieModal'
 import { useAdmin } from '../context/AdminContext'
 import { listerSorties, messageErreur, urlFichier } from '../lib/supabase'
+import { dateComplete } from '../lib/format'
 import { media, pochette } from '../lib/medias'
 import { IcEdit, IcLink, IcNote, IcPlay, IcPlus } from '../lib/icons'
 import type { Sortie, TypeSortie } from '../types'
@@ -67,10 +68,15 @@ export default function SortiesPage() {
 interface CarteProps { s: Sortie; ouverte: boolean; onOuvrir: () => void; onModifier?: () => void }
 
 function Infos({ s, onModifier }: Pick<CarteProps, 's' | 'onModifier'>) {
-  const date = s.date_sortie && new Date(`${s.date_sortie}T12:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
   return (
     <div className="sortie-infos">
-      <div><h3>{s.titre}</h3><small>{[s.description, date].filter(Boolean).join(', ')}</small></div>
+      <div>
+        <h3>{s.titre}</h3>
+        {s.description && <small>{s.description}</small>}
+        {s.date_sortie
+          ? <time dateTime={s.date_sortie}>{dateComplete(s.date_sortie)}</time>
+          : onModifier && <button className="lien" onClick={onModifier}>Ajouter la date</button>}
+      </div>
       {s.type === 'clip' && s.lien && (
         <a className="mini" href={s.lien} target="_blank" rel="noreferrer" aria-label="Ouvrir la publication d'origine"><IcLink size={18} /></a>
       )}

@@ -211,10 +211,10 @@ export async function supprimerPhoto(id: string) {
   if (e) throw new Error(`Photo retirée de la galerie, mais son fichier n'a pas pu être effacé : ${e.message}`)
 }
 
-export async function decrirePhoto(id: string, texte: string) {
-  const { error } = await db().rpc('mikalo_decrire_photo', { p_code: lireCode(), p_id: id, p_texte: texte })
+export async function modifierPhoto(id: string, date: string | null, texte: string) {
+  const { error } = await db().rpc('mikalo_modifier_photo', { p_code: lireCode(), p_id: id, p_date: date, p_texte: texte })
   if (error?.code === 'PGRST202')
-    throw new Error('Descriptions pas encore activées : exécute sql/photos_descriptions.sql dans Supabase (SQL Editor).')
+    throw new Error('Dates pas encore activées : exécute sql/dates_sorties.sql dans Supabase (SQL Editor).')
   verifier(error)
 }
 

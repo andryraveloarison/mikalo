@@ -88,4 +88,5 @@ export interface Photo {
   id: string
   nom: string
   description?: string
+  date_photo?: string | null
 }

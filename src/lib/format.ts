@@ -11,3 +11,6 @@ export const simplifier = (s: string) => s.normalize('NFD').replace(/[\u0300-\u0
 
 export const partieDate = (iso: string, format: Intl.DateTimeFormatOptions) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', format)
+
+/** 24 décembre 2021 */
+export const dateComplete = (iso: string) => partieDate(iso, { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er ')

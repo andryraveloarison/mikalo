@@ -2,7 +2,8 @@ import Chargement, { Roue } from './Chargement'
 import { useCallback, useEffect, useState } from 'react'
 import { useAdmin } from '../context/AdminContext'
 import Modal from './Modal'
-import { ajouterPhoto, decrirePhoto, listerPhotos, messageErreur, photoEnPremier, supprimerPhoto, urlPhoto } from '../lib/supabase'
+import { ajouterPhoto, listerPhotos, messageErreur, modifierPhoto, photoEnPremier, supprimerPhoto, urlPhoto } from '../lib/supabase'
+import { dateComplete } from '../lib/format'
 import { PHOTOS_LOCALES } from '../lib/medias'
 import { IcClose, IcPlus } from '../lib/icons'
 import type { Photo } from '../types'
@@ -16,6 +17,7 @@ export default function Galerie() {
   const [ouverte, setOuverte] = useState<Photo | null>(null)
   const [aDecrire, setADecrire] = useState<Photo | null>(null)
   const [texte, setTexte] = useState('')
+  const [date, setDate] = useState('')
   const [erreurTexte, setErreurTexte] = useState('')
   const [erreur, setErreur] = useState('')
   const [etat, setEtat] = useState('')
@@ -62,11 +64,12 @@ export default function Galerie() {
     setOuverte(null)
     setErreurTexte('')
     setTexte(p.description ?? '')
+    setDate(p.date_photo ?? '')
     setADecrire(p)
   }
   async function enregistrerTexte() {
     try {
-      await decrirePhoto(aDecrire!.id, texte)
+      await modifierPhoto(aDecrire!.id, date || null, texte)
       setADecrire(null)
       await charger()
     } catch (e) { setErreurTexte(messageErreur(e)) }
@@ -87,7 +90,7 @@ export default function Galerie() {
               if (f.length) void ajouter(f)
             }} />
           </label>
-          <span className="muted">Touche une photo pour la décrire, la supprimer ou la mettre en premier.</span>
+          <span className="muted">Touche une photo pour la dater, la décrire, la supprimer ou la mettre en premier.</span>
         </div>
       )}
       {!photos && <Chargement />}
@@ -96,19 +99,25 @@ export default function Galerie() {
         {photos?.map((p, i) => (
           <figure key={p.id}>
             <button aria-label={`Agrandir la photo ${i + 1}`} onClick={() => setOuverte(p)}><img src={urlPhoto(p.nom)} alt={p.description ?? ''} loading="lazy" /></button>
-            {p.description && <figcaption>{p.description}</figcaption>}
-            {!p.description && modifiable && <button className="lien" onClick={() => decrire(p)}>Ajouter une description</button>}
+            {p.date_photo
+              ? <figcaption><time dateTime={p.date_photo}>{dateComplete(p.date_photo)}</time></figcaption>
+              : modifiable && <button className="lien" onClick={() => decrire(p)}>Ajouter la date</button>}
           </figure>
         ))}
       </div>
       {ouverte && (
         <div className="visionneuse" role="dialog" aria-modal="true" aria-label="Photo" onClick={() => setOuverte(null)}>
           <img src={urlPhoto(ouverte.nom)} alt={ouverte.description || 'Le groupe Mikalo'} />
-          {ouverte.description && <p>{ouverte.description}</p>}
+          {(ouverte.description || ouverte.date_photo) && (
+            <p>
+              {ouverte.description}
+              {ouverte.date_photo && <time dateTime={ouverte.date_photo}>{dateComplete(ouverte.date_photo)}</time>}
+            </p>
+          )}
           <button className="fermer" autoFocus aria-label="Fermer"><IcClose size={24} /></button>
           {modifiable && !etat && (
             <div className="visionneuse-actions" onClick={(e) => e.stopPropagation()}>
-              <button className="btn" onClick={() => decrire(ouverte)}>Décrire</button>
+              <button className="btn" onClick={() => decrire(ouverte)}>Modifier</button>
               <button className="btn" onClick={() => { setOuverte(null); void agir('Déplacement…', () => photoEnPremier(ouverte.id)) }}>En premier</button>
               <button className="btn danger" onClick={() => supprimer(ouverte)}>Supprimer</button>
             </div>
@@ -116,11 +125,14 @@ export default function Galerie() {
         </div>
       )}
       {aDecrire && (
-        <Modal titre="Description de la photo" action="Enregistrer" erreur={erreurTexte}
+        <Modal titre="Modifier la photo" action="Enregistrer" erreur={erreurTexte}
           onClose={() => setADecrire(null)} onSubmit={enregistrerTexte}>
           <img className="apercu" src={urlPhoto(aDecrire.nom)} alt="" />
-          <label className="field">Description
-            <textarea rows={3} maxLength={500} autoFocus placeholder="Où, quand, avec qui…" value={texte} onChange={(e) => setTexte(e.target.value)} />
+          <label className="field">Date
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+          <label className="field">Titre ou description, visible quand on ouvre la photo
+            <textarea rows={3} maxLength={500} placeholder="Où, quand, avec qui…" value={texte} onChange={(e) => setTexte(e.target.value)} />
           </label>
         </Modal>
       )}
