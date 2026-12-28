@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => ({
         short_name: 'Mikalo',
         description: 'Programme, chansons et solfa du groupe a cappella Mikalo.',
         lang: 'fr',
-        theme_color: '#7a1f2b',
+        theme_color: '#fefaf8',
         background_color: '#fefaf8',
         display: 'standalone',
         start_url: '/',

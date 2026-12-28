@@ -42,6 +42,12 @@ https://github.com/andryraveloarison/mikalo/releases/latest/download/mikalo.apk
 Prérequis, une seule fois : Settings → Secrets and variables → Actions, ajouter
 `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` (mêmes valeurs que `.env`).
 
+## 4. Site et PWA (Vercel)
+
+Importer le dépôt dans Vercel et ajouter les variables `VITE_SUPABASE_URL` et
+`VITE_SUPABASE_PUBLISHABLE_KEY`. Chaque push sur `main` met le site à jour.
+iPhone : ouvrir le site dans Safari → Partager → « Sur l'écran d'accueil ».
+
 ## Notation du solfa
 
 Une case = un temps.
