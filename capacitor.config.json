@@ -1,0 +1,9 @@
+{
+  "appId": "com.andry.mikalo",
+  "appName": "Mikalo",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}
