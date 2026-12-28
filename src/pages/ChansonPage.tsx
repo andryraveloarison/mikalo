@@ -25,7 +25,7 @@ function Vue({ chanson, onChange }: { chanson: Chanson; onChange: (c: Chanson) =
   const { admin } = useAdmin()
   const navigate = useNavigate()
   const { solfa, mesure } = chanson
-  const [onglet, setOnglet] = useState<'paroles' | 'solfa'>(solfa ? 'solfa' : 'paroles')
+  const [onglet, setOnglet] = useState<'paroles' | 'solfa'>('paroles')
   const [edition, setEdition] = useState(false)
   const [options, setOptions] = useState(false)
 
