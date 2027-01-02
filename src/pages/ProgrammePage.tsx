@@ -1,7 +1,6 @@
 import Chargement from '../components/Chargement'
 import { useCallback, useEffect, useState } from 'react'
 import CarteDate from '../components/CarteDate'
-import LigneChanson from '../components/LigneChanson'
 import ProgrammeModal from '../components/ProgrammeModal'
 import { useAdmin } from '../context/AdminContext'
 import { listerChansons, listerProgrammes, messageErreur } from '../lib/supabase'
@@ -31,20 +30,12 @@ export default function ProgrammePage() {
   if (!chansons) return <Chargement />
 
   const auj = aujourdhui()
-  const aApprendre = chansons.filter((c) => c.statut !== 'acquise')
   const visibles = passes
     ? programmes.filter((p) => p.date_prog < auj).reverse()
     : programmes.filter((p) => p.date_prog >= auj)
 
   return (
     <>
-      {aApprendre.length > 0 && (
-        <section>
-          <div className="section-title"><h2>À apprendre</h2></div>
-          <div className="liste">{aApprendre.map((c) => <LigneChanson key={c.id} c={c} />)}</div>
-        </section>
-      )}
-
       <div className="section-title">
         <h2>{passes ? 'Dates passées' : 'Prochaines dates'}</h2>
         <span className="actions">

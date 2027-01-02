@@ -1,13 +1,9 @@
 import Chargement from '../components/Chargement'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import CarteDate from '../components/CarteDate'
 import Modal from '../components/Modal'
 import { useAdmin } from '../context/AdminContext'
-import { aujourdhui } from '../lib/format'
 import { IcEdit } from '../lib/icons'
-import { enregistrerDescription, lireDescription, listerChansons, listerProgrammes, messageErreur } from '../lib/supabase'
-import type { ChansonResume, Programme } from '../types'
+import { enregistrerDescription, lireDescription, messageErreur } from '../lib/supabase'
 import portrait from '../assets/photos/958700386264582.jpg'
 
 const FACEBOOK = 'https://www.facebook.com/profile.php?id=100063738895070'
@@ -27,18 +23,12 @@ export default function AccueilPage() {
   const [texte, setTexte] = useState<string | null>(texteGarde) // null : en cours de lecture
   const [brouillon, setBrouillon] = useState<string | null>(null)
   const [erreur, setErreur] = useState('')
-  const [prochaine, setProchaine] = useState<{ p: Programme; chansons: ChansonResume[] } | null>(null)
 
   useEffect(() => {
     lireDescription().then((t) => {
       setTexte(t ?? PAR_DEFAUT)
       garder(t ?? PAR_DEFAUT)
     }, () => setTexte((x) => x ?? PAR_DEFAUT))
-    // Sans réseau, l'accueil reste lisible : la page Programme affichera l'erreur.
-    Promise.all([listerProgrammes(), listerChansons()]).then(([l, chansons]) => {
-      const p = l.find((x) => x.date_prog >= aujourdhui())
-      if (p) setProchaine({ p, chansons })
-    }, () => {})
   }, [])
 
   async function enregistrer() {
@@ -65,16 +55,6 @@ export default function AccueilPage() {
           <a className="lien" href={FACEBOOK} target="_blank" rel="noreferrer">Notre page Facebook</a>
         </section>
       </div>
-
-      {prochaine && (
-        <section>
-          <div className="section-title">
-            <h2>Prochaine date</h2>
-            <Link className="lien" to="/programme">Tout le programme</Link>
-          </div>
-          <CarteDate p={prochaine.p} chansons={prochaine.chansons} />
-        </section>
-      )}
 
       {brouillon !== null && (
         <Modal titre="Description du groupe" action="Enregistrer" erreur={erreur}
