@@ -19,7 +19,7 @@ const texteGarde = () => { try { return localStorage.getItem(CLE) } catch { retu
 const garder = (t: string) => { try { localStorage.setItem(CLE, t) } catch { /* ignore */ } }
 
 export default function AccueilPage() {
-  const { membre, admin, quitter } = useAdmin()
+  const { admin } = useAdmin()
   const [texte, setTexte] = useState<string | null>(texteGarde) // null : en cours de lecture
   const [brouillon, setBrouillon] = useState<string | null>(null)
   const [erreur, setErreur] = useState('')
@@ -53,7 +53,6 @@ export default function AccueilPage() {
             <button className="lien" onClick={() => { setErreur(''); setBrouillon(texte) }}><IcEdit size={16} /> Modifier la description</button>
           )}
           <a className="lien" href={FACEBOOK} target="_blank" rel="noreferrer">Notre page Facebook</a>
-          {membre && <button className="lien discret" onClick={quitter}>Se déconnecter</button>}
         </section>
       </div>
 

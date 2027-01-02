@@ -58,7 +58,7 @@ async function lireMembre<T>(fonction: string, args: object, ancien: () => Promi
       throw new Error('Pas de réponse du serveur : vérifie ta connexion, puis recharge la page.')
     }
     if (error && /Code du groupe incorrect/.test(error.message))
-      throw new Error("Le code du groupe a changé : touche « Se déconnecter » sur l'accueil, puis entre le nouveau.")
+      throw new Error("Le code du groupe a changé : déconnecte-toi avec le bouton en haut à droite, puis entre le nouveau.")
     verifier(error)
     // Réponse tardive après une déconnexion : ne rien garder.
     if (lireCode()) try { localStorage.setItem(cle, JSON.stringify(data)) } catch { /* plein : tant pis */ }

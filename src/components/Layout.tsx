@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAdmin } from '../context/AdminContext'
 import { dbReady } from '../lib/supabase'
-import { IcCalendar, IcEdit, IcHome, IcLock, IcNote, IcPlay } from '../lib/icons'
+import { IcCalendar, IcEdit, IcHome, IcLock, IcNote, IcPlay, IcSortir } from '../lib/icons'
 
 const ONGLETS = [
   { vers: '/', nom: 'Accueil', Icone: IcHome },
@@ -11,7 +11,7 @@ const ONGLETS = [
 ]
 
 export default function Layout() {
-  const { membre, admin, ouvrir, modifier } = useAdmin()
+  const { membre, admin, ouvrir, modifier, quitter } = useAdmin()
   const { pathname } = useLocation()
   const plein = pathname.startsWith('/chanson/') // la nav laisse la place au solfa
 
@@ -26,9 +26,12 @@ export default function Layout() {
           {!membre ? (
             <button className="btn small" onClick={ouvrir}><IcLock size={16} /> Membre</button>
           ) : (
-            <button className={`btn small ${admin ? 'primary' : ''}`} aria-pressed={admin} onClick={() => modifier(!admin)}>
-              {admin ? 'Terminer' : <><IcEdit size={16} /> Modifier</>}
-            </button>
+            <span className="actions">
+              <button className={`btn small ${admin ? 'primary' : ''}`} aria-pressed={admin} onClick={() => modifier(!admin)}>
+                {admin ? 'Terminer' : <><IcEdit size={16} /> Modifier</>}
+              </button>
+              <button className="btn small" aria-label="Se déconnecter" title="Se déconnecter" onClick={quitter}><IcSortir size={18} /></button>
+            </span>
           )}
         </header>
       )}

@@ -310,7 +310,6 @@ input[type=range], input[type=checkbox] { accent-color: var(--bordeaux); }
 .photo-groupe img { display: block; width: 100%; height: auto; }
 .presentation { margin: 22px 0 34px; }
 .presentation p { font-family: var(--serif); font-size: 18px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; margin-bottom: 14px; }
-.lien.discret { color: var(--gris); }
 .presentation .lien { margin-right: 20px; vertical-align: middle; }
 @media (min-width: 620px) {
   .accueil { display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px; align-items: center; margin-bottom: 20px; }
