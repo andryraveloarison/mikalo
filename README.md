@@ -23,8 +23,9 @@ La base est partagée avec CCF_WEB et subLive ; toutes les tables Mikalo sont pr
 10. Exécuter `sql/accueil.sql` : description du groupe modifiable depuis l'accueil.
 11. Exécuter `sql/photos_descriptions.sql` : une description par photo.
 12. Exécuter `sql/dates_sorties.sql` : date de chaque photo, et dates des sorties déjà publiées.
+13. Exécuter `sql/espace_membres.sql` : chansons et calendrier réservés aux membres.
 
-Tout le monde peut lire ; ajouter ou modifier demande le code, vérifié côté Postgres.
+Accueil et sorties sont publics. Chansons, calendrier et modifications demandent le code, vérifié côté Postgres.
 
 ## 2. Lancer
 

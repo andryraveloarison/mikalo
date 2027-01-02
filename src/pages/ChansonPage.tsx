@@ -4,7 +4,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import ChansonModal from '../components/ChansonModal'
 import SolfaGrille, { type Case } from '../components/SolfaGrille'
 import { useLecteur } from '../components/useLecteur'
-import { useAdmin } from '../context/AdminContext'
 import { lireChanson, messageErreur, urlFichier } from '../lib/supabase'
 import { bornesMesure } from '../lib/solfa'
 import { IcEdit, IcLeft, IcLink, IcPause, IcPlay, IcSettings } from '../lib/icons'
@@ -23,7 +22,6 @@ export default function ChansonPage() {
 }
 
 function Vue({ chanson, onChange }: { chanson: Chanson; onChange: (c: Chanson) => void }) {
-  const { admin } = useAdmin()
   const navigate = useNavigate()
   const { solfa, mesure } = chanson
   const [onglet, setOnglet] = useState<'paroles' | 'solfa'>('paroles')
@@ -71,7 +69,7 @@ function Vue({ chanson, onChange }: { chanson: Chanson; onChange: (c: Chanson) =
     <>
       <div className="barre-haut">
         <button className="mini" aria-label="Retour" onClick={() => navigate('/chansons')}><IcLeft size={22} /></button>
-        {admin && <button className="btn small" onClick={() => { pause(); setEdition(true) }}><IcEdit size={16} /> Modifier</button>}
+        <button className="btn small" onClick={() => { pause(); setEdition(true) }}><IcEdit size={16} /> Modifier</button>
       </div>
       <header className="titre-chanson">
         <h1>{chanson.titre}</h1>
@@ -164,7 +162,7 @@ function Vue({ chanson, onChange }: { chanson: Chanson; onChange: (c: Chanson) =
       {onglet === 'solfa' && !solfa && (
         <div className="vide">
           <p>Le solfa n'est pas encore écrit.</p>
-          {admin && <Link className="btn primary" to={`/chanson/${chanson.id}/solfa`}>Écrire le solfa</Link>}
+          <Link className="btn primary" to={`/chanson/${chanson.id}/solfa`}>Écrire le solfa</Link>
         </div>
       )}
 
@@ -172,7 +170,7 @@ function Vue({ chanson, onChange }: { chanson: Chanson; onChange: (c: Chanson) =
         <>
           <SolfaGrille solfa={solfa} mesure={mesure} courant={source === 'solfa' ? courant : null} boucle={boucle}
             voixFortes={volumes.map((v) => v === 1)} onCase={surCase} />
-          {admin && <Link className="btn block" to={`/chanson/${chanson.id}/solfa`}><IcEdit size={16} /> Modifier le solfa</Link>}
+          <Link className="btn block" to={`/chanson/${chanson.id}/solfa`}><IcEdit size={16} /> Modifier le solfa</Link>
         </>
       )}
 

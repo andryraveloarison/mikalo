@@ -74,8 +74,15 @@ drop policy if exists "mikalo_pc_lecture" on public.mikalo_programme_chansons;
 create policy "mikalo_pc_lecture" on public.mikalo_programme_chansons
   for select to anon, authenticated using (true);
 
-grant select on public.mikalo_chansons, public.mikalo_programmes,
-                public.mikalo_programme_chansons to anon, authenticated;
+-- Sauf si sql/espace_membres.sql a réservé la lecture aux membres.
+do $$
+begin
+  if to_regprocedure('public.mikalo_lire_chansons(text)') is null then
+    grant select on public.mikalo_chansons, public.mikalo_programmes,
+                    public.mikalo_programme_chansons to anon, authenticated;
+  end if;
+end;
+$$;
 revoke all on public.mikalo_admin from anon, authenticated;
 
 -- ── Code du groupe ───────────────────────────────────────────────────────

@@ -4,7 +4,6 @@ import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom'
 import Modal from '../components/Modal'
 import SolfaGrille, { type Case } from '../components/SolfaGrille'
 import { useLecteur } from '../components/useLecteur'
-import { useAdmin } from '../context/AdminContext'
 import { enregistrerChanson, lireChanson, messageErreur } from '../lib/supabase'
 import { apercu } from '../lib/lecteur'
 import {
@@ -16,7 +15,6 @@ import type { Chanson, Solfa } from '../types'
 
 export default function EditeurSolfaPage() {
   const { id = '' } = useParams()
-  const { admin, ouvrir } = useAdmin()
   const [chanson, setChanson] = useState<Chanson | null | undefined>()
   const [erreur, setErreur] = useState('')
   useEffect(() => { lireChanson(id).then(setChanson, (e) => setErreur(messageErreur(e))) }, [id])
@@ -24,10 +22,6 @@ export default function EditeurSolfaPage() {
   if (erreur) return <div className="banner" role="alert">{erreur}</div>
   if (chanson === undefined) return <Chargement />
   if (!chanson) return <p className="vide">Chanson introuvable. <Link to="/chansons">Voir la liste</Link></p>
-  if (!admin) return (
-    <div className="vide"><p>Il faut le code du groupe pour écrire le solfa.</p>
-      <button className="btn primary" onClick={ouvrir}>Entrer le code</button></div>
-  )
   return <Editeur chanson={chanson} />
 }
 

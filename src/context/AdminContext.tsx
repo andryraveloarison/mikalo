@@ -3,13 +3,20 @@ import Modal from '../components/Modal'
 import { IcCacher, IcVoir } from '../lib/icons'
 import { connecterCode, lireCode, messageErreur, oublierCode } from '../lib/supabase'
 
-interface Ctx { admin: boolean; ouvrir: () => void; quitter: () => void }
+interface Ctx {
+  membre: boolean // a entré le code : voit les chansons et le calendrier
+  admin: boolean  // membre qui a touché « Modifier »
+  ouvrir: () => void
+  modifier: (oui: boolean) => void
+  quitter: () => void
+}
 const AdminCtx = createContext<Ctx>(null!)
 export const useAdmin = () => useContext(AdminCtx)
 
-// Tout le monde lit ; le code du groupe débloque les modifications.
+// Visiteur : accueil et sorties. Le code du groupe ouvre le reste, et permet de modifier.
 export function AdminProvider({ children }: { children: ReactNode }) {
-  const [admin, setAdmin] = useState(() => !!lireCode())
+  const [membre, setMembre] = useState(() => !!lireCode())
+  const [edition, setEdition] = useState(false)
   const [visible, setVisible] = useState(false)
   const [code, setCode] = useState('')
   const [lisible, setLisible] = useState(false)
@@ -20,24 +27,26 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       setErreur((e) => e || 'Code incorrect.')
       return
     }
-    setAdmin(true)
+    setMembre(true)
     setVisible(false)
     setCode('')
   }
 
   return (
     <AdminCtx.Provider value={{
-      admin,
+      membre,
+      admin: membre && edition,
+      modifier: setEdition,
       ouvrir: () => { setErreur(''); setLisible(false); setVisible(true) },
-      quitter: () => { oublierCode(); setAdmin(false) },
+      quitter: () => { oublierCode(); setMembre(false); setEdition(false) },
     }}>
       {children}
       {visible && (
-        <Modal titre="Code du groupe" action="Déverrouiller" onClose={() => setVisible(false)}
+        <Modal titre="Espace membre" action="Entrer" onClose={() => setVisible(false)}
           onSubmit={async () => { setErreur(''); await valider() }} erreur={erreur}>
-          <p className="muted">Il permet d'ajouter et de modifier les chansons et le programme.</p>
+          <p className="muted">Entre le code du groupe pour voir les chansons et le calendrier.</p>
           <div className="field">
-            <label htmlFor="code-groupe">Code</label>
+            <label htmlFor="code-groupe">Code du groupe</label>
             <div className="champ-code">
               <input id="code-groupe" type={lisible ? 'text' : 'password'} autoFocus autoCapitalize="none" autoCorrect="off"
                 spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} />

@@ -1,5 +1,5 @@
 // Client Supabase (projet « kilalao ») + accès aux données.
-// Lecture publique ; écritures via les RPC mikalo_* qui vérifient le code du groupe.
+// Accueil et sorties publics ; chansons, calendrier et écritures via les RPC mikalo_* qui vérifient le code du groupe.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { PHOTOS_LOCALES, reduirePhoto } from './medias'
 import type { Chanson, ChansonResume, Photo, Programme, Sortie } from '../types'
@@ -40,22 +40,51 @@ function verifier(e: { message?: string; code?: string } | null) {
 export const messageErreur = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 // ── Lecture ──────────────────────────────────────────────────────────────
-export async function listerChansons(): Promise<ChansonResume[]> {
+// Chansons et calendrier : réservés aux membres, lus avec le code du groupe.
+// La dernière réponse est gardée sur l'appareil, pour répéter sans réseau.
+const GARDE = 'mikalo.garde.'
+const PATIENCE = 6_000
+
+async function lireMembre<T>(fonction: string, args: object, ancien: () => Promise<T>): Promise<T> {
+  const cle = GARDE + fonction + JSON.stringify(args)
+  let garde: string | null = null
+  try { garde = localStorage.getItem(cle) } catch { /* ignore */ }
+
+  const demande = (async () => {
+    const { data, error } = await db().rpc(fonction, { p_code: lireCode(), ...args })
+    if (error?.code === 'PGRST202') return ancien() // sql/espace_membres.sql pas encore exécuté
+    if (error && !error.code) {
+      if (garde) return JSON.parse(garde) as T
+      throw new Error('Pas de réponse du serveur : vérifie ta connexion, puis recharge la page.')
+    }
+    if (error && /Code du groupe incorrect/.test(error.message))
+      throw new Error("Le code du groupe a changé : touche « Se déconnecter » sur l'accueil, puis entre le nouveau.")
+    verifier(error)
+    // Réponse tardive après une déconnexion : ne rien garder.
+    if (lireCode()) try { localStorage.setItem(cle, JSON.stringify(data)) } catch { /* plein : tant pis */ }
+    return data as T
+  })()
+  if (!garde) return demande
+  const secours = new Promise<T>((ok) => setTimeout(() => ok(JSON.parse(garde!) as T), PATIENCE))
+  return Promise.race([demande, secours])
+}
+
+export const listerChansons = () => lireMembre<ChansonResume[]>('mikalo_lire_chansons', {}, async () => {
   const { data, error } = await db()
     .from('mikalo_chansons')
     .select('id,titre,auteur,statut,tonalite,mesure')
     .order('titre')
   verifier(error)
   return data as ChansonResume[]
-}
+})
 
-export async function lireChanson(id: string): Promise<Chanson | null> {
+export const lireChanson = (id: string) => lireMembre<Chanson | null>('mikalo_lire_chanson', { p_id: id }, async () => {
   const { data, error } = await db().from('mikalo_chansons').select('*').eq('id', id).limit(1)
   verifier(error)
   return (data?.[0] as Chanson | undefined) ?? null
-}
+})
 
-export async function listerProgrammes(): Promise<Programme[]> {
+export const listerProgrammes = () => lireMembre<Programme[]>('mikalo_lire_programmes', {}, async () => {
   const [p, l] = await Promise.all([
     db().from('mikalo_programmes').select('*').order('date_prog'),
     db().from('mikalo_programme_chansons').select('*').order('ordre'),
@@ -67,12 +96,21 @@ export async function listerProgrammes(): Promise<Programme[]> {
     ...x,
     chansons: liens.filter((y) => y.programme_id === x.id).map((y) => y.chanson_id),
   }))
-}
+})
 
 // ── Code du groupe (mémorisé sur l'appareil) ─────────────────────────────
 const CLE = 'mikalo.code'
 export const lireCode = () => { try { return localStorage.getItem(CLE) } catch { return null } }
-export const oublierCode = () => { try { localStorage.removeItem(CLE) } catch { /* ignore */ } }
+/** Après une modification, ou au départ : les copies gardées ne valent plus rien. */
+function oublierGarde() {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith(GARDE)) localStorage.removeItem(k)
+  } catch { /* ignore */ }
+}
+export const oublierCode = () => {
+  oublierGarde()
+  try { localStorage.removeItem(CLE) } catch { /* ignore */ }
+}
 
 export async function connecterCode(code: string): Promise<boolean> {
   const { data, error } = await db().rpc('mikalo_verifier', { p_code: code })
@@ -84,6 +122,7 @@ export async function connecterCode(code: string): Promise<boolean> {
 
 // ── Écriture ─────────────────────────────────────────────────────────────
 export async function enregistrerChanson(id: string | null, champs: Partial<Chanson>): Promise<Chanson> {
+  oublierGarde()
   const { data, error } = await db().rpc('mikalo_enregistrer_chanson', {
     p_code: lireCode(), p_id: id, p_data: champs,
   })
@@ -92,16 +131,19 @@ export async function enregistrerChanson(id: string | null, champs: Partial<Chan
 }
 
 export async function supprimerChanson(id: string) {
+  oublierGarde()
   verifier((await db().rpc('mikalo_supprimer_chanson', { p_code: lireCode(), p_id: id })).error)
 }
 
 export async function enregistrerProgramme(id: string | null, { chansons, ...champs }: Omit<Programme, 'id'>) {
+  oublierGarde()
   verifier((await db().rpc('mikalo_enregistrer_programme', {
     p_code: lireCode(), p_id: id, p_data: champs, p_chansons: chansons,
   })).error)
 }
 
 export async function supprimerProgramme(id: string) {
+  oublierGarde()
   verifier((await db().rpc('mikalo_supprimer_programme', { p_code: lireCode(), p_id: id })).error)
 }
 

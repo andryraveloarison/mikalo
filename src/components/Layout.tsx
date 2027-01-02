@@ -1,24 +1,35 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAdmin } from '../context/AdminContext'
 import { dbReady } from '../lib/supabase'
-import { IcCalendar, IcHome, IcLock, IcNote, IcPlay, IcUnlock } from '../lib/icons'
+import { IcCalendar, IcEdit, IcHome, IcLock, IcNote, IcPlay } from '../lib/icons'
+
+const ONGLETS = [
+  { vers: '/', nom: 'Accueil', Icone: IcHome },
+  { vers: '/programme', nom: 'Programme', Icone: IcCalendar, membres: true },
+  { vers: '/chansons', nom: 'Chansons', Icone: IcNote, membres: true },
+  { vers: '/sorties', nom: 'Sorties', Icone: IcPlay },
+]
 
 export default function Layout() {
-  const { admin, ouvrir, quitter } = useAdmin()
+  const { membre, admin, ouvrir, modifier } = useAdmin()
   const { pathname } = useLocation()
   const plein = pathname.startsWith('/chanson/') // la nav laisse la place au solfa
 
-  const onglet = ['/', '/programme', '/chansons', '/sorties'].indexOf(pathname)
+  const onglets = ONGLETS.filter((o) => membre || !o.membres)
+  const onglet = onglets.findIndex((o) => o.vers === pathname)
 
   return (
     <>
       {!plein && (
         <header className="app-header">
           <b className="marque">Mikalo</b>
-          <button className="btn small" onClick={admin ? quitter : ouvrir}
-            title={admin ? 'Repasser en lecture seule' : 'Entrer le code du groupe'}>
-            {admin ? <><IcUnlock size={16} /> Modification</> : <><IcLock size={16} /> Lecture seule</>}
-          </button>
+          {!membre ? (
+            <button className="btn small" onClick={ouvrir}><IcLock size={16} /> Membre</button>
+          ) : (
+            <button className={`btn small ${admin ? 'primary' : ''}`} aria-pressed={admin} onClick={() => modifier(!admin)}>
+              {admin ? 'Terminer' : <><IcEdit size={16} /> Modifier</>}
+            </button>
+          )}
         </header>
       )}
       <main className="container">
@@ -30,10 +41,9 @@ export default function Layout() {
       {!plein && (
         <nav className="bottom-nav">
           {onglet >= 0 && <span className="curseur" style={{ transform: `translateX(${onglet * 68}px)` }} />}
-          <NavLink to="/" end aria-label="Accueil" title="Accueil"><IcHome size={23} /></NavLink>
-          <NavLink to="/programme" aria-label="Programme" title="Programme"><IcCalendar size={23} /></NavLink>
-          <NavLink to="/chansons" aria-label="Chansons" title="Chansons"><IcNote size={23} /></NavLink>
-          <NavLink to="/sorties" aria-label="Sorties" title="Sorties"><IcPlay size={23} /></NavLink>
+          {onglets.map(({ vers, nom, Icone }) => (
+            <NavLink key={vers} to={vers} end={vers === '/'} aria-label={nom} title={nom}><Icone size={23} /></NavLink>
+          ))}
         </nav>
       )}
     </>
